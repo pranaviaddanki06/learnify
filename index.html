@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Learnify — Gamified Learning</title>
+  <style>
+    :root{
+      --primary:#4a6cf7;
+      --accent:#ffb86b;
+      --bg:#f4f6f9;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --success:#2ecc71;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Arial;background:var(--bg);color:#0f172a}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:linear-gradient(90deg,var(--primary),#3b56d8);color:#fff;position:sticky;top:0;z-index:10}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand h1{margin:0;font-size:20px}
+    .nav a{color:rgba(255,255,255,0.95);margin-left:12px;text-decoration:none;font-weight:600}
+    .container{max-width:1100px;margin:20px auto;padding:0 16px}
+    .card{background:var(--card);border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,0.06);padding:16px}
+    .grid{display:grid;gap:16px}
+    .columns-3{grid-template-columns:repeat(3,1fr)}
+    .columns-2{grid-template-columns:1fr 1fr}
+    @media (max-width:860px){.columns-3,.columns-2{grid-template-columns:1fr}}
+    .row{display:flex;gap:12px;align-items:center}
+    .row.space{justify-content:space-between}
+    .avatar{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#ff8a65);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .chip{background:#f1f5ff;padding:6px 10px;border-radius:999px;font-weight:700;color:var(--muted);font-size:13px}
+    .progress-wrap{background:#e6e8ef;border-radius:14px;padding:8px;margin-top:8px}
+    .progress{height:18px;border-radius:10px;background:var(--primary);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;transition:width .5s}
+    .stat{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfdff);text-align:center}
+    .stat span{font-weight:700;font-size:20px}
+    .small{font-size:13px;color:var(--muted)}
+    .quiz{display:flex;align-items:center;justify-content:space-between;padding:12px;border-radius:10px;border:1px dashed #e6e9f8;margin-bottom:12px;background:linear-gradient(180deg,#fff,#fbfdff)}
+    .quiz .meta{display:flex;gap:12px;align-items:center}
+    .quiz button{background:var(--primary);color:white;padding:8px 12px;border:none;border-radius:8px;cursor:pointer;font-weight:700}
+    .quiz button.secondary{background:#fff;color:var(--primary);border:2px solid var(--primary)}
+    .badge{display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.04);background:linear-gradient(180deg,#fff,#fcfdff);margin-bottom:10px}
+    .badge .icon{width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;background:linear-gradient(135deg,var(--accent),#ffc37a);color:white;font-size:18px}
+    input,select,textarea{padding:10px;border-radius:8px;border:1px solid #e6e9f8;font-size:14px}
+    .form-row{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+    .btn{background:var(--primary);color:white;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+    .btn.secondary{background:#fff;color:var(--primary);border:2px solid var(--primary)}
+    footer{max-width:1100px;margin:24px auto;padding:8px 16px;color:var(--muted);text-align:center}
+    .center{display:flex;align-items:center;justify-content:center}
+    .hidden{display:none}
+    .quiz-answers{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+    .answer-btn{padding:10px;border-radius:8px;border:1px solid #e6e9f8;background:#fff;cursor:pointer;text-align:left}
+    .answer-btn.correct{border-color:var(--success);background:#ecfff0}
+    .answer-btn.wrong{background:#fff0f0;border-color:#ff6b6b}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div style="width:44px;height:44px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--primary);font-weight:800">L</div>
+      <h1>Learnify</h1>
+    </div>
+    <nav class="nav">
+      <a href="#dashboard">Dashboard</a>
+      <a href="#quizzes">Quizzes</a>
+      <a href="#badges">Badges</a>
+      <a href="#profile">Profile</a>
+    </nav>
+  </header>
+
+  <main class="container" id="app">
+    <!-- content injected by script -->
+  </main>
+
+  <footer>© Learnify • Gamified learning for skill development</footer>
+
+  <script>
+    // ---------- Data & persistence ----------
+    const SKEY = "learnify_user_v1";
+    const SAMPLE_QUIZZES = [
+      { id:"q1", title:"Basics of JavaScript", points:50,
+        questions:[
+          { q:"Which keyword declares a block-scoped variable?", a:["var","let","const"], c:1 },
+          { q:"What does DOM stand for?", a:["Document Object Model","Data Object Model","Display Object Model"], c:0 }
+        ]
+      },
+      { id:"q2", title:"Math Fundamentals", points:40,
+        questions:[
+          { q:"What is 12 × 8?", a:["96","86","106"], c:0 },
+          { q:"Square root of 144 is?", a:["10","12","14"], c:1 }
+        ]
+      },
+      { id:"q3", title:"General Science", points:30,
+        questions:[
+          { q:"Water boils at (°C)?", a:["90","100","110"], c:1 },
+          { q:"Which planet is known as the Red Planet?", a:["Earth","Mars","Jupiter"], c:1 }
+        ]
+      }
+    ];
+
+    function getUser(){
+      let u = JSON.parse(localStorage.getItem(SKEY));
+      if(!u){
+        u = { name:"John Doe", email:"john@example.com", course:"Computer Applications", points:0, testsAttempted:0, spScore:0, badges:[] };
+        saveUser(u);
+      }
+      return u;
+    }
+    function saveUser(u){ localStorage.setItem(SKEY, JSON.stringify(u)); }
+    function percentFromPoints(p){ return Math.min(100, Math.round((p/200)*100)); }
+    function evaluateBadges(u){
+      const b = new Set(u.badges || []);
+      if(u.points >= 50) b.add("Rising Star");
+      if(u.points >= 100) b.add("Skill Seeker");
+      if(u.testsAttempted >= 3) b.add("Tester");
+      if(u.spScore >= 80) b.add("SP Master");
+      u.badges = Array.from(b);
+      saveUser(u);
+    }
+
+    // ---------- Router & rendering ----------
+    const app = document.getElementById("app");
+    function nav(route){ location.hash = route; }
+    function render(){
+      const route = location.hash.replace("#","") || "dashboard";
+      if(route.startsWith("attempt-")) { renderQuizAttempt(route.split("attempt-")[1]); return; }
+      if(route === "dashboard") renderDashboard();
+      else if(route === "quizzes") renderQuizzes();
+      else if(route === "badges") renderBadges();
+      else if(route === "profile") renderProfile();
+      else renderDashboard();
+    }
+
+    // Dashboard
+    function renderDashboard(){
+      const u = getUser();
+      evaluateBadges(u);
+      const progress = percentFromPoints(u.points);
+      app.innerHTML = `
+        <section class="grid columns-2" style="grid-template-columns:2fr 1fr">
+          <div class="card">
+            <div class="row space">
+              <div style="display:flex;gap:12px;align-items:center">
+                <div class="avatar">${u.name.split(" ").map(n=>n[0]).slice(0,2).join("")}</div>
+                <div>
+                  <h2 style="margin:0">${u.name}</h2>
+                  <div class="small">${u.course} • ${u.email}</div>
+                  <div class="chips">
+                    <div class="chip">Points: ${u.points}</div>
+                    <div class="chip">Tests: ${u.testsAttempted}</div>
+                    <div class="chip">SP: ${u.spScore}</div>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <button class="btn" onclick="nav('#quizzes')">Take Quiz</button>
+                <button class="btn secondary" onclick="nav('#profile')" style="margin-left:8px">Edit</button>
+              </div>
+            </div>
+
+            <hr style="margin:14px 0;border:none;border-top:1px solid #eef2ff" />
+
+            <h3>Progress</h3>
+            <p class="small">Skill development progress based on points earned.</p>
+            <div class="progress-wrap card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <div class="small">Overall Progress</div>
+                <div class="small">${progress}%</div>
+              </div>
+              <div style="background:#e6e8ef;border-radius:12px;padding:6px">
+                <div class="progress" style="width:${progress}%">${progress}%</div>
+              </div>
+            </div>
+
+            <div style="margin-top:14px" class="grid columns-3">
+              <div class="card stat"><span>${u.testsAttempted}</span><small>Tests Attempted</small></div>
+              <div class="card stat"><span>${u.points}</span><small>Total Points</small></div>
+              <div class="card stat"><span>${u.spScore}</span><small>SP Score</small></div>
+            </div>
+
+            <div style="margin-top:14px" class="card">
+              <h4 class="small">Quick Actions</h4>
+              <div style="display:flex;gap:10px;margin-top:8px">
+                <button class="btn" onclick="nav('#quizzes')">Start Quiz</button>
+                <button class="btn secondary" onclick="nav('#badges')">See Badges</button>
+                <button class="btn secondary" onclick="resetProgress()">Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <aside>
+            <div class="card" style="margin-bottom:12px">
+              <h4>Today's Goal</h4>
+              <p class="small">Complete 1 quiz and earn points — unlock badges as you progress.</p>
+            </div>
+
+            <div class="card">
+              <h4>Earned Badges</h4>
+              <div id="sidebar-badges" style="margin-top:8px"></div>
+            </div>
+          </aside>
+        </section>
+      `;
+      // populate sidebar badges
+      const bwrap = document.getElementById("sidebar-badges");
+      bwrap.innerHTML = u.badges.length ? u.badges.map(b=>`<div class="badge"><div class="icon">🏅</div><div><strong>${b}</strong><div class="small">Achieved</div></div></div>`).join("") : '<div class="small">No badges yet — earn points to unlock!</div>';
+    }
+
+    // Quizzes list
+    function renderQuizzes(){
+      const u = getUser();
+      evaluateBadges(u);
+      app.innerHTML = `
+        <section class="grid">
+          <div class="card">
+            <div class="row space">
+              <h2 style="margin:0">Available Quizzes</h2>
+              <div class="small">Points and skill-building quizzes</div>
+            </div>
+            <div style="margin-top:12px" id="quiz-list"></div>
+            <div class="small" style="margin-top:8px">Quizzes are saved locally. Points contribute to progress & badges.</div>
+          </div>
+        </section>
+      `;
+      const qlist = document.getElementById("quiz-list");
+      qlist.innerHTML = SAMPLE_QUIZZES.map(q=>`
+        <div class="quiz">
+          <div class="meta">
+            <div style="width:64px;height:64px;border-radius:10px;background:linear-gradient(135deg,#f6d365,#fda085);display:flex;align-items:center;justify-content:center;font-weight:800">${q.title.split(" ").map(s=>s[0]).slice(0,2).join("")}</div>
+            <div>
+              <strong>${q.title}</strong>
+              <div class="small">${q.questions.length} questions • ${q.points} pts</div>
+            </div>
+          </div>
+          <div>
+            <button onclick="startQuiz('${q.id}')">Start</button>
+            <button class="secondary" style="margin-left:8px" onclick="previewQuiz('${q.id}')">Preview</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // Badges page
+    function renderBadges(){
+      const u = getUser();
+      evaluateBadges(u);
+      app.innerHTML = `
+        <section>
+          <div class="card">
+            <h2 style="margin:0">Your Badges</h2>
+            <p class="small" style="margin-top:6px">Badges are awarded for points, tests and SP score milestones.</p>
+            <div style="margin-top:12px" id="badges-list"></div>
+          </div>
+        </section>
+      `;
+      const wrap = document.getElementById("badges-list");
+      if(u.badges.length === 0){
+        wrap.innerHTML = '<div class="small">No badges yet. Complete quizzes to unlock badges!</div>';
+      } else {
+        wrap.innerHTML = u.badges.map(b=>`<div class="badge"><div class="icon">🏆</div><div><strong>${b}</strong><div class="small">Unlocked</div></div></div>`).join("");
+      }
+    }
+
+    // Profile
+    function renderProfile(){
+      const u = getUser();
+      app.innerHTML = `
+        <section>
+          <div class="card">
+            <h2 style="margin:0">Profile</h2>
+            <p class="small">Edit your student details (saved locally).</p>
+            <div style="margin-top:12px;max-width:600px">
+              <div class="form-row"><label class="small">Name</label><input id="inp-name" value="${escapeHtml(u.name)}" /></div>
+              <div class="form-row"><label class="small">Email</label><input id="inp-email" value="${escapeHtml(u.email)}" /></div>
+              <div class="form-row"><label class="small">Course</label><input id="inp-course" value="${escapeHtml(u.course)}" /></div>
+              <div style="display:flex;gap:8px">
+                <button class="btn" onclick="saveProfile()">Save</button>
+                <button class="btn secondary" onclick="nav('#dashboard')">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    // ---------- Quiz attempt view ----------
+    function startQuiz(qid){
+      location.hash = "attempt-" + qid;
+    }
+    function previewQuiz(qid){
+      const q = SAMPLE_QUIZZES.find(x=>x.id===qid);
+      alert(`${q.title}\n\nQuestions:\n` + q.questions.map((qq,i)=>`${i+1}. ${qq.q}`).join("\n"));
+    }
+
+    function renderQuizAttempt(qid){
+      const quiz = SAMPLE_QUIZZES.find(q=>q.id===qid);
+      if(!quiz){ nav('#quizzes'); return; }
+      let current = 0, score = 0;
+      const userAnswers = [];
+      app.innerHTML = `
+        <section>
+          <div class="card">
+            <div class="row space">
+              <div>
+                <h2 style="margin:0">${quiz.title}</h2>
+                <div class="small">${quiz.questions.length} questions • ${quiz.points} pts</div>
+              </div>
+              <div><button class="btn secondary" onclick="nav('#quizzes')">Exit</button></div>
+            </div>
+
+            <div id="quiz-area" style="margin-top:18px"></div>
+          </div>
+        </section>
+      `;
+      const area = document.getElementById("quiz-area");
+      function showQuestion(){
+        const q = quiz.questions[current];
+        area.innerHTML = `
+          <div>
+            <div style="font-weight:700">Q${current+1}. ${q.q}</div>
+            <div class="quiz-answers" id="ans-wrap"></div>
+            <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+              <div class="small">Question ${current+1} of ${quiz.questions.length}</div>
+              <div>
+                ${current>0?'<button class="btn secondary" id="prevBtn">Prev</button>':''}
+                <button class="btn" id="nextBtn">${current===quiz.questions.length-1?'Submit':'Next'}</button>
+              </div>
+            </div>
+          </div>
+        `;
+        const aw = document.getElementById("ans-wrap");
+        q.a.forEach((opt, idx)=>{
+          const b = document.createElement("button");
+          b.className = "answer-btn";
+          b.textContent = opt;
+          b.onclick = ()=>selectAnswer(idx, b);
+          aw.appendChild(b);
+        });
+        const prevBtn = document.getElementById("prevBtn");
+        if(prevBtn) prevBtn.onclick = ()=>{ current--; showQuestion(); }
+        document.getElementById("nextBtn").onclick = ()=>{ if(typeof userAnswers[current] === 'undefined'){ alert('Please choose an answer'); return;} if(current===quiz.questions.length-1) finishQuiz(); else { current++; showQuestion(); } };
+      }
+      function selectAnswer(idx, btn){
+        userAnswers[current] = idx;
+        // highlight selection
+        document.querySelectorAll("#ans-wrap .answer-btn").forEach(el=>el.classList.remove("selected"));
+        btn.classList.add("selected");
+      }
+      function finishQuiz(){
+        // calculate correct count
+        let correct = 0;
+        quiz.questions.forEach((q,i)=>{ if(q.c === userAnswers[i]) correct++; });
+        // allocate points proportional
+        const earned = Math.round((correct/quiz.questions.length) * quiz.points);
+        const u = getUser();
+        u.points += earned;
+        u.testsAttempted += 1;
+        // simple SP score increase: earned points scaled
+        u.spScore = Math.min(100, u.spScore + Math.round(earned/2));
+        evaluateBadges(u);
+        saveUser(u);
+        area.innerHTML = `
+          <div class="center" style="flex-direction:column;gap:12px">
+            <h3>Quiz Completed</h3>
+            <div class="small">You answered <strong>${correct}/${quiz.questions.length}</strong> correctly.</div>
+            <div class="small">Points earned: <strong>${earned}</strong></div>
+            <div style="margin-top:6px">
+              <button class="btn" onclick="nav('#dashboard')">Go to Dashboard</button>
+              <button class="btn secondary" style="margin-left:8px" onclick="nav('#quizzes')">Take more quizzes</button>
+            </div>
+          </div>
+        `;
+      }
+      showQuestion();
+    }
+
+    // util
+    function escapeHtml(s){ return String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;"); }
+    function saveProfile(){
+      const name = document.getElementById("inp-name").value.trim();
+      const email = document.getElementById("inp-email").value.trim();
+      const course = document.getElementById("inp-course").value.trim();
+      if(!name || !email){ alert("Please enter name and email"); return; }
+      const u = getUser();
+      u.name = name; u.email = email; u.course = course || u.course;
+      saveUser(u);
+      nav('#dashboard');
+    }
+    function resetProgress(){
+      if(!confirm("Reset points, tests and SP score? This cannot be undone.")) return;
+      const u = getUser();
+      u.points = 0; u.testsAttempted = 0; u.spScore = 0; u.badges = [];
+      saveUser(u);
+      nav('#dashboard');
+    }
+
+    // initial mount
+    window.addEventListener("hashchange", render);
+    window.addEventListener("load", ()=>{ if(!location.hash) location.hash = "#dashboard"; render(); });
+  </script>
+</body>
+</html>
